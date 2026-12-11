@@ -93,13 +93,3 @@ Railway Demonstrator
 ## Project Status
 
 Academic engineering demonstrator. The control logic is intended for demonstration purposes and is not a certified industrial safety system.
-
-## Acknowledgements
-
-Based on the DCC++ BaseStation project originally developed by Gregg E. Berman. Upstream code remains subject to its original licensing terms.
-
-## Author
-
-**Anis BEN KHALIFA**
-
-Engineering Student — Embedded Systems
