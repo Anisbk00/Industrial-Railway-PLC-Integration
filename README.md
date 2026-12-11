@@ -52,23 +52,6 @@ Motor Shield
 Railway Demonstrator
 ```
 
-## C++ Implementation
-
-The project involves adapting and extending an existing DCC++ firmware architecture to support industrial PLC integration.
-
-The implementation applies several C++ concepts:
-
-- Classes and object-oriented library interfaces.
-- Pointers and memory handling.
-- Enumerations and fixed-width integer types.
-- Bitwise operations and register processing.
-- Header and source file separation.
-- Conditional compilation.
-- State management.
-- String formatting and command parsing.
-- Hardware register access.
-- Communication error handling.
-
 ## Main Components
 
 | File | Responsibility |
