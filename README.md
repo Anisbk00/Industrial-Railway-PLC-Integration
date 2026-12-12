@@ -1,95 +1,30 @@
-﻿# Industrial Railway PLC Integration
+# Industrial railway PLC integration
 
-## Overview
+Firmware adaptation for the CRESIEA × INRAD railway demonstrator. An industrial PLC communicates with an Arduino-based DCC command station over Modbus TCP.
 
-An industrial railway demonstrator developed within the CRESIEA × INRAD project, integrating an industrial programmable logic controller (PLC) with an Arduino-based Digital Command Control (DCC) system.
+My work focused on integrating the PLC into the existing DCC++-based C++ firmware, adding control logic and debugging the hardware/software interface. The underlying DCC command station is existing firmware, not a ground-up implementation.
 
-The project focuses on embedded C++ development, industrial communication, railway control logic and hardware-software integration.
-
-## Features
-
-- PLC communication through Modbus TCP.
-- PLC register acquisition and interpretation.
-- Translation of PLC instructions into DCC commands.
-- Locomotive speed and direction control.
-- Configurable maximum speed.
-- Manual and automatic operating modes.
-- Emergency-stop handling and restart conditions.
-- TCP connection recovery.
-- Track power monitoring.
-- Microcontroller reset diagnostics.
-- Event-driven diagnostic logging.
-
-## Technologies
-
-| Category | Technologies |
-|---|---|
-| Programming language | C++ |
-| Platform | Arduino AVR |
-| Industrial control | PLC |
-| Industrial protocol | Modbus TCP |
-| Network communication | Ethernet, TCP/IP, SPI |
-| Railway control | DCC |
-| Development environment | Arduino IDE |
-
-## System Architecture
+## Control path
 
 ```text
-Industrial PLC
-      |
-      | Modbus TCP
-      |
-Arduino Ethernet Interface
-      |
-PLC Communication Module
-      |
-Command Processing and Control Logic
-      |
-DCC Base Station
-      |
-Motor Shield
-      |
-Railway Demonstrator
+PLC -> Modbus TCP -> Arduino Ethernet -> PLC interface
+                                        |
+                                        v
+                                  DCC command station -> track
 ```
 
-## Main Components
+The PLC interface translates register values into locomotive speed, direction and operating-mode commands. It also handles emergency-stop states, restart conditions and network reconnection. Reset-cause and track-power diagnostics help investigate unexpected stops.
 
-| File | Responsibility |
-|---|---|
-| `PlcInterface.cpp` | Modbus TCP communication and PLC command processing |
-| `PlcInterface.h` | PLC interface declarations |
-| `DCCpp_Uno.ino` | Main firmware loop, initialization and diagnostics |
-| `SerialCommand.cpp` | DCC command parsing |
-| `PacketRegister.cpp` | DCC packet management |
-| `CurrentMonitor.cpp` | Track current monitoring |
-| `Config.h` | Hardware and communication configuration |
+## Where to start
 
-## Project Contributions
+- [PlcInterface.cpp](PlcInterface.cpp) — communication and command processing.
+- [DCCpp_Uno.ino](DCCpp_Uno.ino) — main loop, initialization and event diagnostics.
+- [Config.h](Config.h) — board and communication configuration.
+- [PacketRegister.cpp](PacketRegister.cpp) — existing DCC packet handling.
+- [CurrentMonitor.cpp](CurrentMonitor.cpp) — track current monitoring.
 
-- Adaptation and extension of the existing embedded C++ firmware.
-- Integration of PLC communication through Modbus TCP.
-- Configuration of manual and automatic operating modes.
-- Implementation of configurable locomotive speed limits.
-- Adaptation of emergency-stop handling.
-- Addition of reset-cause and track-power diagnostics.
-- Firmware debugging and hardware-software integration.
+## Build notes
 
-## Dependencies
+The firmware uses the Arduino AVR core, ArduinoModbus, Ethernet, SPI and EEPROM libraries. Building and testing the complete system requires the matching Arduino hardware, motor shield, PLC configuration and railway demonstrator.
 
-- Arduino AVR Core
-- ArduinoModbus
-- Arduino Ethernet Library
-- SPI
-- EEPROM
-
-## Technical Challenges
-
-- Establishing communication between an industrial PLC and an embedded controller.
-- Converting industrial register values into railway control commands.
-- Managing emergency-stop states and restart conditions.
-- Diagnosing power interruptions and microcontroller resets.
-- Extending an existing C++ firmware architecture.
-
-## Project Status
-
-Academic engineering demonstrator. The control logic is intended for demonstration purposes and is not a certified industrial safety system.
+This repository contains the Arduino firmware, not the complete PLC or SCADA project. The emergency-stop logic is part of an academic demonstrator and is not a certified industrial safety function.
