@@ -2,8 +2,6 @@
 
 Firmware adaptation for the CRESIEA × INRAD railway demonstrator. An industrial PLC communicates with an Arduino-based DCC command station over Modbus TCP.
 
-My work focused on integrating the PLC into the existing DCC++-based C++ firmware, adding control logic and debugging the hardware/software interface. The underlying DCC command station is existing firmware, not a ground-up implementation.
-
 ## Control path
 
 ```text
