@@ -1,59 +1,90 @@
 # Industrial Railway PLC Integration
 
-I adapted the Arduino firmware for the CRESIEA × INRAD railway demonstrator so an industrial PLC could control a model locomotive over Modbus TCP.
+This repository contains my firmware adaptation for the CRESIEA × INRAD railway demonstrator.
 
-My main contribution was [PlcInterface.cpp](PlcInterface.cpp). It reads the PLC’s holding registers and translates them into commands for the existing DCC++ command station. DCC++ handles the packets sent to the track.
+My work focused on establishing communication between an industrial PLC and an Arduino-based DCC command station using Modbus TCP.
 
-## What happens after an emergency stop?
+The objective was to allow the PLC to control a locomotive through its holding registers while handling operating modes, track power, emergency stops and communication interruptions.
 
-Suppose the locomotive is running at speed step 40. The operator presses the emergency stop, but the PLC still holds 40 in its speed register. If the Arduino accepts that value as soon as the stop clears, the locomotive could restart without a new command.
-
-I added a latch in automatic mode to handle that case. When the Arduino reads an emergency stop, it sends a stop command to the last known locomotive, if available, and switches off track power.
-
-**Restoring track power and accepting a speed command are separate decisions.** Once the stop clears, the PLC can request track power again. The latch stays set while the speed request is positive. For a valid speed step (0–126), the PLC must send zero to clear it.
-
-| PLC speed step | Emergency stop | Expected response with power requested |
-|---:|---|---|
-| 40 | Clear | Send the speed command |
-| 40 | Active | Stop the known locomotive and cut track power |
-| 40 | Cleared | Restore track power but block the old speed command |
-| 0 | Clear | Clear the latch and accept zero speed |
-| 25 | Clear | Accept the new speed command |
-
-## From PLC registers to DCC++
+## How it works
 
 ```mermaid
 flowchart TD
-    A[PLC holding registers] -->|Modbus TCP| B[Arduino PLC interface]
-    B -->|Power and throttle commands| C[DCC++ command station]
-    C --> D[Railway track]
+    A[Industrial PLC] -->|Modbus TCP| B[Arduino Ethernet]
+    B --> C[PLC Interface]
+    C --> D[DCC Command Station]
+    D --> E[Railway Track]
 ```
 
-The interface reads these registers for the first locomotive in automatic mode.
+I developed the PLC communication interface in C++ to read register values and translate them into commands understood by the existing DCC++ firmware.
 
-| Register | Meaning |
+The interface manages locomotive speed, direction and track power, while avoiding unnecessary command transmissions when the PLC setpoints remain unchanged.
+
+## Emergency stop and restart behaviour
+
+One of the more interesting problems was deciding what should happen after an emergency stop.
+
+If the locomotive was running before the interruption, the PLC could still contain its previous speed command when the emergency stop was released.
+
+Simply restoring normal operation could therefore cause an unexpected restart.
+
+To address this, I implemented a latched emergency-stop mechanism in automatic mode.
+
+When an emergency stop is activated:
+
+1. An emergency-stop command is issued to the known locomotive.
+2. Track power is disconnected.
+3. The previous operating condition is invalidated.
+4. New positive speed commands are blocked until the PLC returns its speed setpoint to zero.
+
+This allows the system to distinguish between clearing an emergency condition and requesting the locomotive to start again.
+
+## Communication and diagnostics
+
+I also worked on improving the behaviour of the firmware during communication failures and unexpected interruptions.
+
+The implementation includes:
+
+- Modbus TCP connection management and automatic reconnection.
+- PLC register reading and command translation.
+- Manual and automatic operating modes.
+- Locomotive speed limitation.
+- Emergency-stop priority and restart conditions.
+- Reset-cause and track-power diagnostics.
+- Serial logging for troubleshooting.
+
+## Exploring the code
+
+| File | Description |
 |---|---|
-| `%MW20` | Track power request, zero for off |
-| `%MW21` | Emergency stop, active when nonzero |
-| `%MW210` | Locomotive address |
-| `%MW211` | Speed step, limited to 0–126 |
-| `%MW212` | Direction in bit 0, 1 for forward and 0 for reverse |
+| [PlcInterface.cpp](PlcInterface.cpp) | Modbus communication, command processing and restart logic |
+| [DCCpp_Uno.ino](DCCpp_Uno.ino) | Initialization, main execution loop and diagnostics |
+| [Config.h](Config.h) | Hardware and communication configuration |
+| [PacketRegister.cpp](PacketRegister.cpp) | Existing DCC packet generation and handling |
+| [CurrentMonitor.cpp](CurrentMonitor.cpp) | Track current monitoring |
 
-For example, address 3, speed step 40 and forward direction produce the serial log entry `[DCC] CMD <t 1 3 40 1>`. The interface skips repeated throttle commands when the address, speed and flags are unchanged.
+My main contribution is the PLC integration and adaptation of the existing firmware to the requirements of the railway demonstrator.
 
-## Setup and diagnostics
+## Hardware and dependencies
 
-The demonstrator uses an Arduino Uno, Ethernet shield, motor shield and DCC track. The firmware uses the Arduino AVR core, ArduinoModbus, Ethernet, SPI and EEPROM. Reproducing the full setup also requires the matching PLC configuration.
+- Arduino Uno
+- Ethernet shield
+- Motor shield
+- Industrial PLC
+- DCC railway demonstrator
 
-- [PlcInterface.cpp](PlcInterface.cpp) contains the network settings, register map and `PLC_AUTO_START` switch. The default (`1`) enables PLC control. In manual mode (`0`), serial commands control the train and the PLC emergency stop can still cut track power.
-- [DCCpp_Uno.ino](DCCpp_Uno.ino) initializes the system, polls the PLC and logs reset and track-power events.
-- [Config.h](Config.h) selects the motor shield and DCC++ communication settings.
-- [PacketRegister.cpp](PacketRegister.cpp) and [CurrentMonitor.cpp](CurrentMonitor.cpp) contain the existing packet and track-current handling.
+The firmware uses the Arduino AVR core with ArduinoModbus, Ethernet, SPI and EEPROM libraries.
 
-### Communication loss
-
-The firmware retries the connection after a failed register read. That failure alone does not trigger an emergency stop. This academic demonstrator has no certified safety function. The repository covers the Arduino firmware only.
+Testing the complete system requires the corresponding hardware, PLC configuration and railway demonstrator.
 
 ## Related project
 
-I explored a similar recovery question in [DriveGuard](https://github.com/Anisbk00/DriveGuard). Its C++17 controller keeps a simulated motor drive faulted after the current returns to normal and requires separate reset and start commands.
+The work on emergency-stop handling and restart conditions encouraged me to explore drive control and fault recovery in greater depth.
+
+I independently developed [DriveGuard](https://github.com/Anisbk00/DriveGuard), a C++17 motor drive simulation and validation framework featuring state-machine control, fault diagnostics, performance benchmarking and automated regression testing.
+
+---
+
+This repository contains the Arduino firmware portion of the demonstrator. The PLC and SCADA projects are maintained separately.
+
+The emergency-stop implementation is part of an academic demonstrator and is not a certified industrial safety function.
