@@ -1,10 +1,9 @@
 # Industrial railway PLC integration
 
-Firmware adaptation for the CRESIEA × INRAD railway demonstrator. An industrial PLC communicates with an Arduino-based DCC command station over Modbus TCP.
-
 > **Related C++ project — [DriveGuard](https://github.com/Anisbk00/DriveGuard)**
 >
 > Building on my experience with industrial control systems, I developed DriveGuard, a C++17 simulator for industrial motor drives. It replays telemetry from CSV files to test how a drive responds to faults such as overcurrent and overheating. The project uses CMake and GoogleTest for automated unit and regression testing.
+Firmware adaptation for the CRESIEA × INRAD railway demonstrator. An industrial PLC communicates with an Arduino-based DCC command station over Modbus TCP.
 
 ## Control path
 
